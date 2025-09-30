@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Конструктор отчётов родителям — Pinterest style (PNG)</title>
+
+<!-- Шрифт -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<!-- html2canvas для PNG -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<style>
+  :root{
+    --ink:#243037; --muted:#6b7280; --border:#e5e7eb; --bg:#f7fafc; --card:#fff;
+    --brand:#ff6a3d; --brand2:#ff9f1a; --ring:rgba(255,106,61,.28);
+    --grad1:#ffd7e0; --grad2:#ffe7c2; --grad3:#c9f2e7;
+    --radius:18px; --shadow:0 10px 30px rgba(17,24,39,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.5 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;}
+  .wrap{max-width:960px;margin:24px auto;padding:0 14px 80px}
+
+  /* HERO */
+  .hero{display:flex;justify-content:space-between;align-items:center;gap:16px;
+    padding:20px;border-radius:24px;background:linear-gradient(135deg,#ffc6d1,#ffd7a2 45%,#b6f3e6);
+    box-shadow:var(--shadow);margin-bottom:20px}
+  .hero-title{margin:0;font-size:1.9rem;font-weight:800}
+  .hero-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .author{font-weight:700;background:#fff;border:1px solid var(--border);padding:6px 10px;border-radius:999px}
+  .author a{color:inherit;text-decoration:none}
+  .sub{border:0;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:10px 14px;border-radius:12px;
+       font-weight:800;cursor:pointer;box-shadow:0 6px 14px rgba(255,106,61,.25);transition:.2s}
+  .sub:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(255,106,61,.35)}
+  .sub:active{transform:translateY(0)}
+
+  /* Cards & inputs (слегка «стеклянные») */
+  .card{
+    background:linear-gradient(#fff,#fff) padding-box,
+               radial-gradient(120% 120% at 0% 0%, #ffe9e0, #e8f9f3) border-box;
+    border:1px solid rgba(255,255,255,.7);
+    border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow); transition:.2s;
+  }
+  .card:hover{box-shadow:0 14px 34px rgba(17,24,39,.12)}
+  h2{margin:0 0 12px;font-size:1rem;text-transform:uppercase;color:var(--muted);letter-spacing:.02em}
+  .grid{display:grid;gap:16px}
+  .grid-2{grid-template-columns:1fr 1fr}
+  .row{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:12px;align-items:center}
+  input,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:12px;background:#fff;transition:.2s}
+  input:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px var(--ring)}
+  textarea{min-height:110px;resize:vertical}
+  .btn{border:0;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 6px 14px rgba(255,106,61,.25);transition:.2s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(255,106,61,.35)}
+  .btn.add{background:#fff;color:var(--brand);border:2px dashed rgba(255,106,61,.6)}
+  .btn.add:hover{background:rgba(255,154,94,.16)}
+  .list{display:grid;gap:10px;margin-top:10px}
+  .item{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:#fffaf7;padding:10px;border-radius:12px;border:1px solid #ffe0d1}
+  .badge{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:999px;min-width:120px;font-weight:800;background:#fff0ec;color:#7c2d12}
+  .scale{display:flex;justify-content:space-between;font-size:12px;color:#666;margin-top:6px}
+  .radio-group{display:flex;gap:20px;align-items:center}
+  .radio-group input[type=radio]{transform:scale(1.15)}
+  .empty-note{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:2px dashed rgba(255,106,61,.35);background:rgba(255,154,94,.12);color:#7c2d12;font-weight:800}
+  .empty-note::before{content:"ℹ️"}
+  #notice{display:none;margin:10px 0;padding:10px 12px;border:1px solid #fecaca;background:#fff1f2;color:#7f1d1d;border-radius:12px;font-weight:700}
+
+  /* PRETTY RANGE SLIDER */
+  .slider-wrap{position:relative}
+  .slider-tip{
+    position:absolute; top:-32px; left:var(--pos,60%);
+    transform:translateX(-50%); font-weight:800; font-size:12px;
+    padding:4px 8px; border-radius:999px; color:#7c2d12;
+    background:#fffdfa; border:1px solid #ffe0d1; box-shadow:0 4px 10px rgba(17,24,39,.06);
+    pointer-events:none; transition:left .1s;
+  }
+  .grade-slider{
+    --thumb: 22px; --track: 8px; --pos: 60%;
+    -webkit-appearance:none; width:100%;
+    background:
+      linear-gradient(#ff6a3d,#ff6a3d) 0/var(--pos) 100% no-repeat,
+      #e5e7eb;
+    border-radius:999px; height:var(--track); outline:none; border:none; cursor:pointer;
+  }
+  .grade-slider:focus{ box-shadow:0 0 0 4px rgba(255,106,61,.18) }
+  .grade-slider::-webkit-slider-runnable-track{ height:var(--track); background:transparent; border-radius:999px }
+  .grade-slider::-webkit-slider-thumb{
+    -webkit-appearance:none; width:var(--thumb); height:var(--thumb); background:#1d4ed8;
+    border:3px solid #fff; border-radius:50%; box-shadow:0 6px 14px rgba(29,78,216,.25);
+    margin-top: calc((var(--track) - var(--thumb)) / 2 * -1);
+    transition:transform .08s;
+  }
+  .grade-slider:active::-webkit-slider-thumb{ transform:scale(1.06) }
+  .grade-slider::-moz-range-track{ height:var(--track); background:transparent }
+  .grade-slider::-moz-range-progress{ height:var(--track); background:#ff6a3d }
+  .grade-slider::-moz-range-thumb{
+    width:var(--thumb); height:var(--thumb); background:#1d4ed8; border:3px solid #fff; border-radius:50%;
+    box-shadow:0 6px 14px rgba(29,78,216,.25);
+  }
+
+  /* Report */
+  #finalReport{display:none;margin-top:18px}
+  .report{background:#fff;border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+  .report-header{padding:20px;background:linear-gradient(135deg,var(--grad1),var(--grad2) 40%,var(--grad3))}
+  .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .pill{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;background:#fff;border:1px solid var(--border);border-radius:999px;font-weight:700}
+  .report-body{padding:20px;display:grid;gap:18px}
+  .section{border:1px dashed var(--border);border-radius:16px;padding:14px;background:#fff}
+  .section h3{margin:0 0 8px;font-size:15px;color:#111827}
+  .ul{margin:0;padding-left:22px}
+  .ul li{margin:6px 0;padding:6px 10px;background:#fff7f3;border-radius:8px;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
+
+  /* Circular progress */
+  .progress-wrap{display:flex;justify-content:center;align-items:center;padding:10px}
+  .ring{width:140px;height:140px;position:relative}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px}
+  .ring.red .stroke{stroke:#ef4444}
+  .ring.orange .stroke{stroke:#f97316}
+  .ring.yellow .stroke{stroke:#f59e0b}
+  .ring.green .stroke{stroke:#22c55e}
+  .stroke-bg{stroke:#e5e7eb}
+
+  /* RESPONSIVE */
+  @media (max-width:900px){
+    .grid-2{grid-template-columns:1fr}
+    .row{grid-template-columns:1fr}
+    .hero{flex-direction:column;align-items:flex-start}
+    .hero-title{font-size:1.7rem}
+  }
+  @media (max-width:520px){
+    body{font-size:15px}
+    .wrap{padding:0 10px 60px}
+    .ring{width:120px;height:120px}
+    .ring .pct{font-size:20px}
+    .btn,.sub{padding:10px 12px}
+    .pill{font-size:.85rem}
+  }
+  @media (max-width:360px){
+    .ring{width:100px;height:100px}
+    .ring .pct{font-size:18px}
+  }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <!-- HERO -->
+  <div class="hero">
+    <h1 class="hero-title">Конструктор отчётов родителям</h1>
+    <div class="hero-right">
+      <span class="author">Автор: <a href="https://t.me/lera_easy_math" target="_blank" rel="noopener">@lera_easy_math</a></span>
+      <a class="sub" href="https://t.me/lera_easy_math" target="_blank" rel="noopener">Подписаться</a>
+    </div>
+  </div>
+
+  <div id="notice"></div>
+
+  <div class="grid">
+    <!-- КТО И КОГДА -->
+    <div class="card">
+      <h2>Кто и когда</h2>
+      <div class="grid grid-2">
+        <div class="row"><div>Педагог</div><input id="teacher" placeholder="Имя Отчество"></div>
+        <div class="row"><div>Месяц и год</div><input id="period" placeholder="Например, Сентябрь 2025"></div>
+        <div class="row"><div>Имя ученика</div><input id="student" placeholder="Имя и фамилия"></div>
+        <div class="row"><div>Класс</div><input id="grade" type="number" min="1" max="11" step="1" placeholder="Напр., 9"></div>
+        <div class="row"><div>Назначено занятий</div><input id="totalLessons" type="number" min="0" step="1" placeholder="Количество, например: 8"></div>
+        <div class="row"><div>Посещено</div><input id="attendedLessons" type="number" min="0" step="1" placeholder="Количество, например: 8"></div>
+      </div>
+    </div>
+
+    <!-- Темы -->
+    <div class="card">
+      <h2>Пройденные темы</h2>
+      <div id="topics" class="list"></div>
+      <button class="btn add" id="addTopic" type="button" style="margin-top:8px">+ Добавить тему</button>
+    </div>
+
+    <!-- Проверочные -->
+    <div class="card">
+      <h2>Проверочные работы</h2>
+      <div class="row">
+        <div>Были проверочные?</div>
+        <div class="radio-group">
+          <label><input type="radio" name="testsYN" value="yes" checked> Да</label>
+          <label><input type="radio" name="testsYN" value="no"> Нет</label>
+        </div>
+      </div>
+      <div id="testsBlock">
+        <div id="tests" class="list"></div>
+        <button class="btn add" id="addTest" type="button" style="margin-top:8px">+ Добавить проверочную</button>
+      </div>
+      <div id="testsNone" class="empty-note" style="display:none">Проверочных работ не было.</div>
+    </div>
+
+    <!-- Домашки -->
+    <div class="card">
+      <h2>Домашние задания</h2>
+      <div class="row">
+        <div>Были домашние?</div>
+        <div class="radio-group">
+          <label><input type="radio" name="hwsYN" value="yes" checked> Да</label>
+          <label><input type="radio" name="hwsYN" value="no"> Нет</label>
+        </div>
+      </div>
+      <div id="homeworksBlock">
+        <div id="homeworks" class="list"></div>
+        <button class="btn add" id="addHw" type="button" style="margin-top:8px">+ Добавить домашку</button>
+      </div>
+      <div id="hwsNone" class="empty-note" style="display:none">Домашних заданий не было.</div>
+    </div>
+
+    <!-- Комментарий -->
+    <div class="card">
+      <h2>Комментарий родителю</h2>
+      <textarea id="comment" placeholder="Коротко: что получается, над чем работаем, что просим у родителя"></textarea>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:center;margin-top:14px">
+    <button class="btn" id="generate" type="button">Сформировать отчёт</button>
+  </div>
+
+  <!-- ОТЧЁТ -->
+  <div id="finalReport">
+    <div class="report" id="reportCard">
+      <div class="report-header">
+        <h2 style="margin:0">Итоговый отчёт</h2>
+        <div class="pill-row">
+          <span class="pill">Педагог: <span id="fr-teacher"></span></span>
+          <span class="pill">Ученик: <span id="fr-student"></span>, <span id="fr-grade"></span> класс</span>
+          <span class="pill">Период: <span id="fr-period"></span></span>
+          <span class="pill">Назначено: <span id="fr-total"></span></span>
+          <span class="pill">Посещено: <span id="fr-att"></span></span>
+        </div>
+      </div>
+      <div class="report-body">
+        <div class="section"><h3>Пройденные темы</h3><div id="fr-topics">—</div></div>
+        <div class="section"><h3>Проверочные</h3><div id="fr-tests">—</div></div>
+        <div class="section"><h3>Домашние задания</h3><div id="fr-homeworks">—</div></div>
+        <div class="section"><h3>Комментарий</h3><div id="fr-comment">—</div></div>
+
+        <!-- Круговой прогресс в самом конце -->
+        <div class="section">
+          <h3>Прогресс ученика</h3>
+          <div class="progress-wrap">
+            <div class="ring" id="ring">
+              <svg width="140" height="140">
+                <circle class="stroke-bg" cx="70" cy="70" r="60" stroke-width="14" fill="none"></circle>
+                <circle class="stroke"   cx="70" cy="70" r="60" stroke-width="14" fill="none"
+                        stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377"></circle>
+              </svg>
+              <div class="pct" id="ringPct">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $  = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+  const int = n => Math.round(Number(n)||0);
+  const face = v => (v=+v)<=1?'😞':v==2?'🙁':v==3?'😐':v==4?'🙂':'😄';
+
+  function showError(msg){ const n=$('#notice'); n.textContent=msg; n.style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }
+  function clearError(){ const n=$('#notice'); n.textContent=''; n.style.display='none'; }
+
+  // Pretty slider helpers
+  function paintSlider(sl){
+    const min=+sl.min||0, max=+sl.max||100, val=+sl.value||0;
+    const pct=((val-min)*100)/(max-min);
+    sl.style.setProperty('--pos', pct+'%');
+    const tip=sl.closest('.slider-wrap')?.querySelector('.slider-tip');
+    if(tip){ tip.style.left=pct+'%'; tip.textContent=val; }
+  }
+  function attachSlider(sl){
+    paintSlider(sl);
+    sl.addEventListener('input', ()=>paintSlider(sl));
+  }
+
+  function sliderHTML(kind){
+    return `<div class="item">
+      <input placeholder="${kind==='test'?'Название проверочной':'Название домашнего задания'}">
+      <div class="slider-wrap">
+        <input class="grade-slider" type="range" min="1" max="5" step="1" value="3" oninput="syncBadge(this)">
+        <span class="slider-tip">3</span>
+        <div class="scale"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+      </div>
+      <span class="badge">оценка: 3 ${face(3)}</span>
+      <button class="btn add removeBtn" type="button">Удалить</button>
+    </div>`;
+  }
+  function addTopic(){
+    const d=document.createElement('div');
+    d.className='item';
+    d.innerHTML='<input placeholder="Название темы"><button class="btn add removeBtn" type="button">Удалить</button>';
+    $('#topics').appendChild(d);
+  }
+  function addTest(){
+    const d=document.createElement('div'); d.innerHTML=sliderHTML('test');
+    $('#tests').appendChild(d.firstElementChild);
+    attachSlider($('#tests').lastElementChild.querySelector('.grade-slider'));
+  }
+  function addHw(){
+    const d=document.createElement('div'); d.innerHTML=sliderHTML('hw');
+    $('#homeworks').appendChild(d.firstElementChild);
+    attachSlider($('#homeworks').lastElementChild.querySelector('.grade-slider'));
+  }
+
+  // Делегирование кликов
+  document.addEventListener('click', e=>{
+    const t=e.target;
+    if(t.id==='addTopic') return addTopic();
+    if(t.id==='addTest')  return addTest();
+    if(t.id==='addHw')    return addHw();
+    if(t.classList.contains('removeBtn')) return t.closest('.item')?.remove();
+  });
+  // Обновление бейджа у слайдера
+  window.syncBadge = s => s.closest('.item').querySelector('.badge').textContent = `оценка: ${s.value} ${face(s.value)}`;
+  // Активируем слайдеры, если они уже есть
+  document.querySelectorAll('.grade-slider').forEach(attachSlider);
+
+  // Переключатели «были/не было»
+  $$( 'input[name="testsYN"]' ).forEach(r=>r.addEventListener('change',()=>{
+    const yes=$('input[name="testsYN"]:checked').value==='yes';
+    $('#testsBlock').style.display = yes?'':'none';
+    $('#testsNone').style.display  = yes?'none':'';
+  }));
+  $$('input[name="hwsYN"]').forEach(r=>r.addEventListener('change',()=>{
+    const yes=$('input[name="hwsYN"]:checked').value==='yes';
+    $('#homeworksBlock').style.display = yes?'':'none';
+    $('#hwsNone').style.display       = yes?'none':'';
+  }));
+
+  // Генерация и экспорт PNG
+  $('#generate').addEventListener('click', async ()=>{
+    clearError();
+    const teacher=$('#teacher').value.trim();
+    const period=$('#period').value.trim();
+    const student=$('#student').value.trim();
+    const grade=int($('#grade').value);
+    const total=int($('#totalLessons').value);
+    const att=int($('#attendedLessons').value);
+
+    if(!teacher) return showError('Укажите имя педагога');
+    if(!period)  return showError('Укажите месяц и год');
+    if(!student) return showError('Укажите имя ученика');
+    if(!grade)   return showError('Укажите класс (число)');
+    if(total<=0) return showError('Заполните «Назначено занятий»');
+    if(att<0||att>total) return showError('Невозможно посетить занятий больше, чем назначено');
+
+    const testsEnabled=$('input[name="testsYN"]:checked').value==='yes';
+    let tests=[];
+    if(testsEnabled){
+      $$('#tests .item').forEach(row=>{
+        const name=row.querySelector('input').value.trim()||'Проверочная';
+        const val =+row.querySelector('.grade-slider').value;
+        tests.push({name: name, val: val});
+      });
+      if(!tests.length) return showError('Выбрано «Да» для проверочных, но не добавлено ни одной');
+    }
+
+    const hwsEnabled=$('input[name="hwsYN"]:checked').value==='yes';
+    let hws=[];
+    if(hwsEnabled){
+      $$('#homeworks .item').forEach(row=>{
+        const name=row.querySelector('input').value.trim()||'Домашка';
+        const val =+row.querySelector('.grade-slider').value;
+        hws.push({name: name, val: val});
+      });
+      if(!hws.length) return showError('Выбрано «Да» для домашних, но не добавлено ни одной');
+    }
+
+    // Прогресс
+    const avg=a=>a.length?a.reduce((s,x)=>s+x.val,0)/a.length:0;
+    const nT=tests.length, nH=hws.length;
+    const weighted=((avg(tests)*nT)+(avg(hws)*nH))/Math.max(1,nT+nH);
+    const progress=Math.max(0,Math.min(100,Math.round((weighted/5)*100)));
+
+    // Заполнить отчёт
+    $('#fr-teacher').textContent=teacher;
+    $('#fr-period').textContent=period;
+    $('#fr-student').textContent=student;
+    $('#fr-grade').textContent=String(grade);
+    $('#fr-total').textContent=total;
+    $('#fr-att').textContent=att;
+
+    const topics=$$('#topics .item input').map(i=>i.value.trim()).filter(Boolean);
+    $('#fr-topics').innerHTML = topics.length ? `<ul class="ul">${topics.map(t=>`<li>${t}</li>`).join('')}</ul>` : '—';
+    $('#fr-tests').innerHTML = (!testsEnabled||!nT)
+      ? '<span class="empty-note">Проверочных работ не было.</span>'
+      : `<ul class="ul">${tests.map(t=>`<li>${t.name}: <strong>оценка ${t.val}</strong> ${t.val<=1?'😞':t.val==2?'🙁':t.val==3?'😐':t.val==4?'🙂':'😄'}</li>`).join('')}</ul>`;
+    $('#fr-homeworks').innerHTML = (!hwsEnabled||!nH)
+      ? '<span class="empty-note">Домашних заданий не было.</span>'
+      : `<ul class="ul">${hws.map(h=>`<li>${h.name}: <strong>оценка ${h.val}</strong> ${h.val<=1?'😞':h.val==2?'🙁':h.val==3?'😐':h.val==4?'🙂':'😄'}</li>`).join('')}</ul>`;
+    $('#fr-comment').textContent = ($('#comment').value.trim()||'—');
+
+    // Круговой прогресс
+    const C = 2*Math.PI*60; // длина окружности r=60
+    const ring = $('#ring'), stroke = ring.querySelector('.stroke'), pct = $('#ringPct');
+    stroke.setAttribute('stroke-dasharray', C);
+    stroke.setAttribute('stroke-dashoffset', C - (C*progress/100));
+    pct.textContent = progress + '%';
+    ring.classList.remove('red','orange','yellow','green');
+    ring.classList.add(progress<50?'red':progress<70?'orange':progress<80?'yellow':'green');
+
+    // Показать отчёт
+    $('#finalReport').style.display='block';
+    document.getElementById('reportCard').scrollIntoView({behavior:'smooth'});
+
+    // Автосохранение PNG
+    requestAnimationFrame(()=>setTimeout(async()=>{
+      try{
+        const card=document.getElementById('reportCard');
+        const canvas=await html2canvas(card,{scale:2,backgroundColor:null,windowWidth:document.documentElement.offsetWidth});
+        const url=canvas.toDataURL('image/png');
+        const studentSafe=(student||'Ученик').replace(/\s+/g,'_');
+        const periodSafe =(period ||'Период').replace(/\s+/g,'_');
+        const a=document.createElement('a'); a.href=url; a.download=`Отчёт_${studentSafe}_${periodSafe}.png`; document.body.appendChild(a); a.click(); a.remove();
+      }catch(e){ showError('PNG не удалось сохранить автоматически. Попробуйте ещё раз.'); }
+    },60));
+  });
+</script>
+</body>
+</html>
